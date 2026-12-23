@@ -4,7 +4,7 @@
 - **Source URL:** https://medicine.yale.edu/news-article/tulsa-vs-surgery-prostate-cancer-trial-shows-early-positive-results/
 - **Page Title:** TULSA vs. Surgery: Prostate Cancer Trial Shows Early Positive Results | Yale School of Medicine
 - **HTTP Status:** 200
-- **Retrieved (UTC):** 2026-12-22 06:12 UTC
+- **Retrieved (UTC):** 2026-12-23 08:54 UTC
 
 ---
 

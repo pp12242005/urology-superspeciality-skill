@@ -1,7 +1,7 @@
 # En Bloc Resection of Bladder Tumor (ERBT / NMIBC) — 2025-2026 PubMed Summaries
 
 - **Topic:** Innovation (En-Bloc Resection / NMIBC)
-- **Retrieved (UTC):** 2026-12-22 06:12 UTC
+- **Retrieved (UTC):** 2026-12-23 08:54 UTC
 - **Source API:** NCBI Entrez E-utilities (`efetch` XML)
 
 ## En bloc versus conventional resection of primary bladder tumor: a systematic review and meta-analysis.

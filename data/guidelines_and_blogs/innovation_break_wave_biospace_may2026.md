@@ -4,7 +4,7 @@
 - **Source URL:** https://www.biospace.com/press-releases/sonomotion-break-wave-lithotripsy-device-meets-pivotal-trial-primary-endpoints
 - **Page Title:** SONOMOTION BREAK WAVE™ LITHOTRIPSY DEVICE MEETS PIVOTAL TRIAL PRIMARY ENDPOINTS - BioSpace
 - **HTTP Status:** 200
-- **Retrieved (UTC):** 2026-12-22 06:12 UTC
+- **Retrieved (UTC):** 2026-12-23 08:54 UTC
 
 ---
 

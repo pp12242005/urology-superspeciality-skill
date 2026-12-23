@@ -4,7 +4,7 @@
 - **Source URL:** https://www.sirweb.org/for-press/new-study-shows-faster-recovery-with-minimally-invasive-prostate-cancer-treatment/
 - **Page Title:** New study shows faster recovery with minimally invasive prostate cancer treatment | Society of Interventional Radiology
 - **HTTP Status:** 200
-- **Retrieved (UTC):** 2026-12-22 06:12 UTC
+- **Retrieved (UTC):** 2026-12-23 08:54 UTC
 
 ---
 

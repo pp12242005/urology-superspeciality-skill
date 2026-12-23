@@ -13,7 +13,7 @@
 - **Primary Completion Date:** 2022-05-31
 - **Study Completion Date:** 2022-07-30
 - **Last Updated on ClinicalTrials.gov:** 2022-04-12
-- **Retrieved (UTC):** 2026-12-22 06:12 UTC
+- **Retrieved (UTC):** 2026-12-23 08:54 UTC
 
 ## Official Title
 

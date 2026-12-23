@@ -4,7 +4,7 @@
 - **Source URL:** https://impactbiotech.com/impact-biotech-presents-updated-data-from-phase-3-enlighted-trial-of-padeliporfin-vtp-in-lg-utuc-at-suo-2026/
 - **Page Title:** ImPact Biotech Presents Updated Data from Phase 3 ENLIGHTED Trial of Padeliporfin VTP in LG-UTUC at SUO 2026 ImPact Biotech
 - **HTTP Status:** 200
-- **Retrieved (UTC):** 2026-12-22 06:12 UTC
+- **Retrieved (UTC):** 2026-12-23 08:54 UTC
 
 ---
 

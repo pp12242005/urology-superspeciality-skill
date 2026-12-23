@@ -4,7 +4,7 @@
 - **Source URL:** https://uroweb.org/guidelines/urolithiasis
 - **Page Title:** Introduction - EAU Guidelines on Urolithiasis - Uroweb
 - **HTTP Status:** 200
-- **Retrieved (UTC):** 2026-12-22 06:12 UTC
+- **Retrieved (UTC):** 2026-12-23 08:54 UTC
 
 ---
 

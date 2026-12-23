@@ -47,8 +47,8 @@ Factors to evaluate:
 
 ## Evidence Consolidation & Source Coverage Audit
 
-- **Generated (UTC):** 2026-12-22 06:23 UTC by `scripts/consolidate_weights.py`
-- **Independent Sources Analyzed:** **18** total (**0** YouTube transcript JSON files in `data/youtube_transcripts/`; **18** guideline/trial/innovation Markdown files in `data/guidelines_and_blogs/`)
+- **Generated (UTC):** 2026-12-23 08:55 UTC by `scripts/consolidate_weights.py`
+- **Independent Sources Analyzed:** **19** total (**0** YouTube transcript JSON files in `data/youtube_transcripts/`; **19** guideline/trial/innovation Markdown files in `data/guidelines_and_blogs/`)
 - **Weighted Clinical Entries (25 total):** **19** `[HIGH WEIGHT - Consensus]`, **0** `[MEDIUM WEIGHT]`, **5** `[EMERGING / 6-MONTH HORIZON]`, **1** `[SINGLE SOURCE - Verify]`
 - **Weighting Rules:**
   - `[HIGH WEIGHT - Consensus]` — Repeated across **3+ independent sources** or explicitly backed by **2026 AUA/EAU guidelines**.
@@ -192,8 +192,8 @@ Factors to evaluate:
 
 #### [EMERGING / 6-MONTH HORIZON] Break Wave™ Burst-Wave Lithotripsy (Investigational Post-Launch Rollout)
 - **Statement:** Noninvasive, anesthesia-free burst-wave ultrasound lithotripsy (SonoMotion Break Wave) received FDA 510(k) clearances (initial K252913 Jan 2026; compact probe K261086 Apr/May 2026) and met SOUND pivotal trial primary endpoints; early US site-of-care adoption is rolling out in H1 2027. Mark as emerging/new technology pending long-term comparative real-world data.
-- **Independent Sources Matched:** 2
-- **Supporting Files:** `data/guidelines_and_blogs/innovation_break_wave_biospace_may2026.md`, `data/guidelines_and_blogs/innovation_break_wave_fda_k261086.md`
+- **Independent Sources Matched:** 3
+- **Supporting Files:** `data/guidelines_and_blogs/innovation_break_wave_biospace_may2026.md`, `data/guidelines_and_blogs/innovation_break_wave_fda_k252913.md`, `data/guidelines_and_blogs/innovation_break_wave_fda_k261086.md`
 
 #### [EMERGING / 6-MONTH HORIZON] Padeliporfin Vascular-Targeted Photodynamic Therapy (VTP — ENLIGHTED Phase 3)
 - **Statement:** Non-thermal, drug-activated endoluminal therapy for low-grade UTUC (`NCT04620239`). SUO 2026 data reported 71% CR (59/83 evaluable) and 70.4% sustained CR ≥12 months in MTP completers; all 91 patients completed treatment June 2026. Topline readout expected Q1 2027 (NDA planned H2 2027). Investigational — not yet standard of care.

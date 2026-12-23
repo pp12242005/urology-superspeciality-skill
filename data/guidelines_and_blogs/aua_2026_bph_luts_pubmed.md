@@ -1,7 +1,7 @@
 # AUA Guideline (2026): Management of LUTS Attributed to BPH — PubMed Summaries
 
 - **Topic:** BPH / LUTS (AUA 2026)
-- **Retrieved (UTC):** 2026-12-22 06:12 UTC
+- **Retrieved (UTC):** 2026-12-23 08:54 UTC
 - **Source API:** NCBI Entrez E-utilities (`efetch` XML)
 
 ## Management of Lower Urinary Tract Symptoms Attributed to Benign Prostatic Hyperplasia: AUA Guideline (2026) Part I: Presentation and Evaluation.

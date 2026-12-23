@@ -1,7 +1,7 @@
 # AUA/SUO Guideline Amendment (2026): Advanced Prostate Cancer — PubMed Summaries
 
 - **Topic:** Advanced Prostate Cancer (AUA/SUO 2026)
-- **Retrieved (UTC):** 2026-12-22 06:12 UTC
+- **Retrieved (UTC):** 2026-12-23 08:54 UTC
 - **Source API:** NCBI Entrez E-utilities (`efetch` XML)
 
 ## Advanced Prostate Cancer: AUA/SUO Guideline Amendment (2026) Part I: Evaluation and Treatment of Biochemically Recurrent (Following Exhaustion of Local Therapy) and Metastatic Hormone-Sensitive Prostate Cancer.

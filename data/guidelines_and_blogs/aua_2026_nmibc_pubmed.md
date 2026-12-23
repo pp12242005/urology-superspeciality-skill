@@ -1,7 +1,7 @@
 # AUA/SUO Guideline Update (2026): Non-Muscle Invasive Bladder Cancer (NMIBC) — PubMed Summaries
 
 - **Topic:** NMIBC (AUA/SUO 2026)
-- **Retrieved (UTC):** 2026-12-22 06:12 UTC
+- **Retrieved (UTC):** 2026-12-23 08:54 UTC
 - **Source API:** NCBI Entrez E-utilities (`efetch` XML)
 
 ## 2026 Updates to the Diagnosis and Treatment of Non-muscle Invasive Bladder Cancer: AUA/SUO Guideline.
