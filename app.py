@@ -12,6 +12,7 @@ Configuration:
 from __future__ import annotations
 
 import datetime as dt
+import time
 from pathlib import Path
 from typing import Iterator
 
@@ -21,7 +22,14 @@ from google.genai import types
 
 REPO_ROOT = Path(__file__).resolve().parent
 SKILL_PATH = REPO_ROOT / "SKILL.md"
-MODEL_NAME = "gemini-4-hydrogen"
+FALLBACK_MODELS: list[str] = [
+    "gemini-4-hydrogen",
+    "gemini-3.8-flash",
+    "gemini-3.6-flash",
+    "gemini-3.5-flash-lite",
+]
+AUTO_MODEL_LABEL = "Auto (recommended)"
+RETRY_BACKOFF_SECONDS = 2.0
 
 SAMPLE_PROMPTS: list[tuple[str, str]] = [
     (
@@ -45,6 +53,18 @@ SAMPLE_PROMPTS: list[tuple[str, str]] = [
 ]
 
 
+class APIAuthError(RuntimeError):
+    """Raised immediately on 401/403 authentication or authorization failures."""
+
+
+class AllModelsFailedError(RuntimeError):
+    """Raised when every model in the fallback chain fails."""
+
+    def __init__(self, failures: list[tuple[str, str, str]]) -> None:
+        self.failures = failures
+        super().__init__("All models in the fallback chain failed.")
+
+
 def load_skill_instruction(path: Path) -> tuple[str, float]:
     """Read SKILL.md directly from the repo root (auto-reflects file edits)."""
     if not path.exists():
@@ -66,6 +86,105 @@ def get_api_key() -> str | None:
     return key.strip()
 
 
+def build_model_chain(selected_option: str) -> list[str]:
+    """Return ordered model fallback chain starting with the user's choice."""
+    if selected_option == AUTO_MODEL_LABEL or selected_option not in FALLBACK_MODELS:
+        return list(FALLBACK_MODELS)
+    return [selected_option] + [m for m in FALLBACK_MODELS if m != selected_option]
+
+
+def classify_api_error(exc: Exception) -> str:
+    """Classify Gemini API exceptions into auth, rate_limit, transient, or other."""
+    status = getattr(exc, "code", None)
+    if status is None:
+        status = getattr(exc, "status_code", None)
+    msg = str(exc).lower()
+
+    if status in (401, 403) or any(
+        token in msg
+        for token in (
+            "401",
+            "403",
+            "api key not valid",
+            "invalid api key",
+            "unauthenticated",
+            "permission_denied",
+            "permission denied",
+        )
+    ):
+        return "auth"
+
+    if status == 429 or any(
+        token in msg
+        for token in ("429", "resource_exhausted", "quota", "rate limit", "too many requests")
+    ):
+        return "rate_limit"
+
+    if status in (500, 502, 503, 504) or any(
+        token in msg
+        for token in (
+            "503",
+            "unavailable",
+            "high demand",
+            "overloaded",
+            "500",
+            "502",
+            "504",
+            "deadline_exceeded",
+            "internal error",
+            "temporarily",
+            "server error",
+        )
+    ):
+        return "transient"
+
+    return "other"
+
+
+def format_failure_message(failures: list[tuple[str, str, str]]) -> str:
+    """Build a clear, differentiated error message after exhausting fallback models."""
+    kinds = {kind for _, kind, _ in failures}
+    details = "\n".join(f"- `{model}` ({kind}): {err}" for model, kind, err in failures)
+
+    if kinds == {"transient"}:
+        headline = (
+            "**Temporary Server Overload (503 / Unavailable):** "
+            "Google's Gemini servers are currently experiencing high demand across all "
+            "fallback models. Please wait a moment and try again."
+        )
+    elif kinds == {"rate_limit"}:
+        headline = (
+            "**Rate / Quota Limit Reached (429):** "
+            "Your free-tier API key has hit its request or daily quota across all "
+            "fallback models. Please wait before retrying or check your Google AI Studio quota."
+        )
+    elif "transient" in kinds and "rate_limit" in kinds:
+        headline = (
+            "**Service Temporarily Unavailable / Quota Reached (503 / 429):** "
+            "All fallback models were either overloaded by high demand (`503`) or "
+            "rate/quota-limited (`429`). Please wait a minute and try again."
+        )
+    else:
+        headline = (
+            "**Unable to Generate a Response:** "
+            "Every model in the fallback chain failed. See attempt details below."
+        )
+
+    return f"{headline}\n\n**Attempted models:**\n{details}"
+
+
+def format_auth_error(exc: Exception) -> str:
+    """Build a clear error message for 401/403 authentication errors."""
+    return (
+        "**Invalid or Unauthorized API Key (401 / 403):** "
+        "Your `GEMINI_API_KEY` was rejected by the Gemini API. "
+        "Verify the key in `.streamlit/secrets.toml` (local) or "
+        "**App Settings → Secrets** (Streamlit Community Cloud) and ensure the "
+        "Generative Language API is enabled.\n\n"
+        f"Details: `{exc}`"
+    )
+
+
 def build_contents(messages: list[dict[str, str]]) -> list[types.Content]:
     """Convert st.session_state chat history into google-genai Content objects."""
     contents: list[types.Content] = []
@@ -82,23 +201,72 @@ def build_contents(messages: list[dict[str, str]]) -> list[types.Content]:
     return contents
 
 
-def stream_gemini_response(
+def open_verified_stream(
     client: genai.Client,
+    model_name: str,
     system_instruction: str,
     messages: list[dict[str, str]],
 ) -> Iterator[str]:
-    """Stream text chunks from Gemini using SKILL.md as system_instruction."""
-    response_stream = client.models.generate_content_stream(
-        model=MODEL_NAME,
+    """Open a streaming request and verify the first non-empty chunk before returning."""
+    raw_stream = client.models.generate_content_stream(
+        model=model_name,
         contents=build_contents(messages),
         config=types.GenerateContentConfig(
             system_instruction=system_instruction,
         ),
     )
-    for chunk in response_stream:
+    iterator = iter(raw_stream)
+    first_text: str | None = None
+    for chunk in iterator:
         text = getattr(chunk, "text", None)
         if text:
-            yield text
+            first_text = text
+            break
+
+    if not first_text:
+        raise RuntimeError(f"Model `{model_name}` returned an empty response.")
+
+    def _remaining() -> Iterator[str]:
+        yield first_text
+        for chunk in iterator:
+            text = getattr(chunk, "text", None)
+            if text:
+                yield text
+
+    return _remaining()
+
+
+def acquire_response_stream(
+    client: genai.Client,
+    system_instruction: str,
+    messages: list[dict[str, str]],
+    model_chain: list[str],
+    backoff_seconds: float = RETRY_BACKOFF_SECONDS,
+) -> tuple[str, Iterator[str], list[tuple[str, str, str]]]:
+    """Try each model in order; retry once on transient 503/server errors."""
+    failures: list[tuple[str, str, str]] = []
+
+    for model_name in model_chain:
+        for attempt in range(2):
+            try:
+                stream = open_verified_stream(
+                    client=client,
+                    model_name=model_name,
+                    system_instruction=system_instruction,
+                    messages=messages,
+                )
+                return model_name, stream, failures
+            except Exception as exc:
+                kind = classify_api_error(exc)
+                if kind == "auth":
+                    raise APIAuthError(str(exc)) from exc
+                if kind == "transient" and attempt == 0:
+                    time.sleep(backoff_seconds)
+                    continue
+                failures.append((model_name, kind, str(exc)))
+                break
+
+    raise AllModelsFailedError(failures)
 
 
 def reset_chat() -> None:
@@ -200,7 +368,18 @@ def main() -> None:
             st.rerun()
 
         st.divider()
-        st.caption(f"**Model:** `{MODEL_NAME}`")
+        selected_model_option = st.selectbox(
+            "Model",
+            options=[AUTO_MODEL_LABEL, *FALLBACK_MODELS],
+            index=0,
+            help=(
+                "Auto tries models in order and retries once on temporary 503 overload "
+                "before falling back to the next free-tier model."
+            ),
+        )
+        model_chain = build_model_chain(selected_model_option)
+
+        st.caption(f"**Primary:** `{model_chain[0]}`")
         st.caption(f"**Knowledge Base:** `SKILL.md` ({len(system_instruction):,} chars)")
         st.caption(f"**SKILL.md Updated:** {skill_updated}")
         st.caption(
@@ -233,10 +412,12 @@ def main() -> None:
                 st.session_state.pending_prompt = prompt_text
                 st.rerun()
 
-    # Render existing conversation history.
+    # Render existing conversation history with subtle responding-model captions.
     for msg in st.session_state.messages:
         with st.chat_message(msg["role"]):
             st.markdown(msg["content"])
+            if msg["role"] == "assistant" and msg.get("model"):
+                st.caption(f"Model: {msg['model']}")
 
     # Determine next prompt (either from a clicked sample button or chat input).
     typed_prompt = st.chat_input(
@@ -255,27 +436,44 @@ def main() -> None:
 
             with st.chat_message("assistant"):
                 try:
-                    full_reply = st.write_stream(
-                        stream_gemini_response(
+                    with st.spinner("Consulting verified urology guidelines..."):
+                        used_model, stream, _ = acquire_response_stream(
                             client=client,
                             system_instruction=system_instruction,
                             messages=st.session_state.messages,
+                            model_chain=model_chain,
                         )
-                    )
+                except APIAuthError as exc:
+                    st.error(format_auth_error(exc))
+                    st.session_state.messages.pop()
+                    return
+                except AllModelsFailedError as exc:
+                    st.error(format_failure_message(exc.failures))
+                    st.session_state.messages.pop()
+                    return
+
+                try:
+                    full_reply = st.write_stream(stream)
                 except Exception as exc:
-                    st.error(
-                        f"Unable to generate a response from `{MODEL_NAME}`: {exc}\n\n"
-                        "Please verify your `GEMINI_API_KEY`, free-tier quota, "
-                        "and network connectivity, then try again."
-                    )
-                    # Remove unanswered prompt so retrying stays clean.
+                    kind = classify_api_error(exc)
+                    if kind == "auth":
+                        st.error(format_auth_error(exc))
+                    else:
+                        st.error(
+                            format_failure_message([(used_model, kind, str(exc))])
+                        )
                     st.session_state.messages.pop()
                     return
 
                 reply_text = str(full_reply or "").strip()
                 if reply_text:
+                    st.caption(f"Model: {used_model}")
                     st.session_state.messages.append(
-                        {"role": "assistant", "content": reply_text}
+                        {
+                            "role": "assistant",
+                            "content": reply_text,
+                            "model": used_model,
+                        }
                     )
                 else:
                     st.warning("The model returned an empty response. Please try again.")
