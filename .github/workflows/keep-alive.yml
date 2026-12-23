@@ -2,8 +2,8 @@ name: Keep Streamlit App Alive
 
 on:
   schedule:
-    # Runs every 8 hours (00:00, 08:00, 16:00 UTC)
-    - cron: "0 */8 * * *"
+    # Runs every 8 hours at off-peak minute :17 (00:17, 08:17, 16:17 UTC)
+    - cron: "17 */8 * * *"
   workflow_dispatch:
 
 permissions:
@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      APP_URL: "https://urology-clinical-support.streamlit.app"
+      APP_URL: "https://urology-clinical-support.streamlit.app/"
       APP_HEADING: "Urology Clinical Decision Support"
 
     steps:
