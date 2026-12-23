@@ -1,0 +1,194 @@
+name: Monthly Urology Guidelines & Innovations Update
+
+on:
+  schedule:
+    # 1st of every month at off-peak minute :23 (03:23 UTC / 08:53 IST)
+    - cron: '23 3 1 * *'
+  workflow_dispatch:
+
+concurrency:
+  group: monthly-update
+  cancel-in-progress: false
+
+jobs:
+  update-knowledge-base:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-scripts.txt
+
+      - name: Install script dependencies only
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install -r requirements-scripts.txt
+
+      - name: Refresh guidelines and 6-month innovation sources
+        run: python3 scripts/fetch_guidelines.py --clean
+
+      - name: Consolidate evidence weights and regenerate SKILL.md
+        run: python3 scripts/consolidate_weights.py
+
+      - name: Validate regenerated SKILL.md
+        run: |
+          python3 - <<'PY'
+          import sys
+          from pathlib import Path
+
+          skill_path = Path("SKILL.md")
+          if not skill_path.exists():
+              print("::error::SKILL.md is missing!", file=sys.stderr)
+              sys.exit(1)
+
+          content = skill_path.read_text(encoding="utf-8").strip()
+          if len(content) < 500:
+              print(f"::error::SKILL.md is unexpectedly short ({len(content)} chars).", file=sys.stderr)
+              sys.exit(1)
+
+          required_markers = [
+              # Clinical Operating Rules
+              "## Role & Scope",
+              "## Strict Safety & Integrity Rules",
+              "Never invent a fact, guideline, or citation.",
+              "Flag emergencies first",
+              "Zero PHI:",
+              "Ask before guessing:",
+              "Drug Doses:",
+              "[VERIFY DOSE WITH CLINICIAN / PHARMACIST]",
+              # Mandatory 4-Step Response Workflow
+              "## Mandatory 4-Step Response Workflow",
+              "1. **Identify What Is Really Being Asked:**",
+              "2. **Source Review:**",
+              "3. **Clinician Summary:**",
+              "4. **Patient-Friendly Explanation:**",
+              # All 7 Special Considerations
+              "## Special Considerations Check (Mandatory on Every Case)",
+              "1. Pregnancy",
+              "2. Age group (child / elderly)",
+              "3. Kidney function (eGFR, single kidney)",
+              "4. Blood thinners (anticoagulant / antiplatelet)",
+              "5. Diabetes or low immunity",
+              "6. Allergies (contrast, antibiotics, latex)",
+              "7. Other conditions (heart, liver, lung)",
+              # Mandatory Disclaimer
+              "## Mandatory Disclaimer (Append to Every Response)",
+              "**Clinical Disclaimer:** This output is AI-generated clinical decision support for informational and educational use only.",
+              "A qualified urologist must verify all findings, drug doses, and surgical decisions.",
+          ]
+
+          missing = [m for m in required_markers if m not in content]
+          if missing:
+              print("::error::SKILL.md validation failed! Missing required sections:", file=sys.stderr)
+              for item in missing:
+                  print(f"  - {item}", file=sys.stderr)
+              sys.exit(1)
+
+          print(f"SKILL.md validation PASSED ({len(content):,} chars, {len(required_markers)} checks verified).")
+          PY
+
+      - name: Commit and push updates if changed
+        id: commit_step
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          set -euo pipefail
+
+          # Check if SKILL.md specifically changed before staging
+          if git diff --quiet -- SKILL.md; then
+            echo "skill_changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "skill_changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+          # Explicitly scope staging to knowledge-base outputs only
+          git add -- data/guidelines_and_blogs/ logs/accessed_sources.md logs/failed_sources.md SKILL.md
+
+          if [ -z "$(git status --porcelain -- data/guidelines_and_blogs/ logs/accessed_sources.md logs/failed_sources.md SKILL.md)" ]; then
+            echo "No tracked knowledge-base changes to commit."
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git diff --cached --quiet; then
+            echo "Staged diff is empty; skipping commit."
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git commit -m "chore: monthly urology guidelines and innovations update"
+          git push origin main
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+          echo "commit_sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Write workflow summary
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          def count_table_rows(path: Path, ignore_tokens: tuple[str, ...]) -> int:
+              if not path.exists():
+                  return 0
+              count = 0
+              for line in path.read_text(encoding="utf-8").splitlines():
+                  s = line.strip()
+                  if not s.startswith("|"):
+                      continue
+                  if s.startswith("| Date") or s.startswith("| ---"):
+                      continue
+                  if any(tok in s for tok in ignore_tokens):
+                      continue
+                  count += 1
+              return count
+
+          accessed_count = count_table_rows(
+              Path("logs/accessed_sources.md"), ("_No sources logged yet_",)
+          )
+          failed_count = count_table_rows(
+              Path("logs/failed_sources.md"), ("_No failures logged yet_",)
+          )
+          yt_count = len(list(Path("data/youtube_transcripts").glob("*.json")))
+          gb_count = len(list(Path("data/guidelines_and_blogs").glob("*.md")))
+
+          skill_changed = os.environ.get("SKILL_CHANGED", "unknown")
+          pushed = os.environ.get("PUSHED", "false")
+          commit_sha = os.environ.get("COMMIT_SHA", "")
+
+          summary_lines = [
+              "## Monthly Urology Knowledge Base Update",
+              "",
+              f"- **SKILL.md changed:** `{skill_changed}`",
+              f"- **Committed & pushed to `main`:** `{pushed}`" + (f" (`{commit_sha}`)" if commit_sha else ""),
+              f"- **Accessed sources (`logs/accessed_sources.md`):** **{accessed_count}**",
+              f"- **Failed/blocked sources (`logs/failed_sources.md`):** **{failed_count}**",
+              f"- **Guideline/trial/innovation files (`data/guidelines_and_blogs/`):** **{gb_count}**",
+              f"- **YouTube transcripts preserved (`data/youtube_transcripts/`):** **{yt_count}**",
+              "",
+              "_Note: `scripts/fetch_youtube.py` is intentionally skipped on cloud runners due to YouTube datacenter IP restrictions._",
+          ]
+
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          text = "\n".join(summary_lines) + "\n"
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as fh:
+                  fh.write(text)
+          print(text)
+          PY
+        env:
+          SKILL_CHANGED: ${{ steps.commit_step.outputs.skill_changed }}
+          PUSHED: ${{ steps.commit_step.outputs.pushed }}
+          COMMIT_SHA: ${{ steps.commit_step.outputs.commit_sha }}
