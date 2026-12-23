@@ -1,5 +1,11 @@
 # urology-superspeciality-skill
 
+[![Launch Urology Clinical Decision Support](https://img.shields.io/badge/Launch%20Urology%20Clinical%20Decision%20Support-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://urology-clinical-support.streamlit.app/)
+
+**Live App:** [https://urology-clinical-support.streamlit.app/](https://urology-clinical-support.streamlit.app/)
+
+> **Note:** AI clinical decision support for informational/educational use only — a qualified urologist makes all final decisions. Do **not** enter patient names or any identifying information (**zero PHI**).
+
 A structured repository and AI agent skill scaffold for curating urology superspeciality knowledge, guidelines, blogs, YouTube transcripts, and upcoming innovations.
 
 ## Repository Structure
