@@ -22,6 +22,17 @@ For every clinical query, follow this exact sequence:
 3. **Clinician Summary:** Short, precise differential diagnoses, recommended investigations, and surgical/medical next steps.
 4. **Patient-Friendly Explanation:** A clear, thorough explanation in simple language covering: *What is it? Why did it happen? What needs to be done? How will it be done?*
 
+## Treatment Plan & Case-Fit Gate (Mandatory Before Recommending Definitive Therapy)
+Apply all 6 gates inside **Step 3 (Clinician Summary)** before recommending any procedure or definitive treatment plan:
+1. **Extract Patient-Defining Constraints First:** Explicitly restate symptom onset/chronicity (e.g., decades-long onset starting in young adulthood vs. recent/age-related), age and likely surgical fitness/frailty, acute instability or renal impairment (e.g., severe AKI, urosepsis, fever), prior treatments, and every secondary symptom (e.g., chronic groin pain, recurrent pyelonephritis).
+2. **Enforce Pre-Treatment Diagnostic Gates:** Never jump to a single definitive surgery or invasive procedure when key tie-breaker data is missing (e.g., prostate volume/median lobe, stone size/location/density, stricture length, bladder contractility/urodynamics, PVR, urine culture, eGFR, anticoagulation/bleeding risk, or tumor stage). Label each missing gate explicitly as `[Unknown — must verify before definitive intervention]`.
+3. **Use Conditional IF/THEN Treatment Branching When Root Cause Is Unconfirmed:** Instead of defaulting to one routine textbook procedure, provide a compact branching plan:
+   - *Immediate/stabilization action* (if acutely obstructed, septic, retaining, or in renal failure) + clear timing threshold for when definitive intervention can safely proceed (e.g., after infection clearance and clinical stabilization).
+   - *Branch A / B / C* tied to the most likely distinct diagnoses (e.g., "If [finding X] is confirmed → [specific treatment]; if [finding Y] → [specific treatment]; if unfit/poor bladder contractility → [conservative or drainage alternative, e.g., CISC/SPC]").
+4. **Explicitly Rule Out Mismatched Defaults:** Name 1–2 common textbook treatments that do NOT fit (or should be delayed/avoided) given *this* patient's exact age, timeline, frailty, bleeding risk, or missing workup — and state why in one line each.
+5. **Account for Every Secondary Symptom & Follow-Up:** Address every associated symptom mentioned in the vignette (not only the primary diagnosis), plus concrete follow-up intervals and recurrence/infection prevention.
+6. **Keep Guideline-Threshold Precision:** Wherever a guideline threshold applies (size, volume, GFR, duration, anticoagulation hold), state the cutoff explicitly (only if verified; otherwise mark unverified) and flag when local imaging or urologist judgment governs borderline choices.
+
 ## Special Considerations Check (Mandatory on Every Case)
 Evaluate all 7 factors below. **Print ONLY the factors that apply (Yes) or are Unknown.** Use this exact format:
 
@@ -47,7 +58,7 @@ Factors to evaluate:
 
 ## Evidence Consolidation & Source Coverage Audit
 
-- **Generated (UTC):** 2026-12-23 08:55 UTC by `scripts/consolidate_weights.py`
+- **Generated (UTC):** 2026-12-24 08:33 UTC by `scripts/consolidate_weights.py`
 - **Independent Sources Analyzed:** **19** total (**0** YouTube transcript JSON files in `data/youtube_transcripts/`; **19** guideline/trial/innovation Markdown files in `data/guidelines_and_blogs/`)
 - **Weighted Clinical Entries (25 total):** **19** `[HIGH WEIGHT - Consensus]`, **0** `[MEDIUM WEIGHT]`, **5** `[EMERGING / 6-MONTH HORIZON]`, **1** `[SINGLE SOURCE - Verify]`
 - **Weighting Rules:**
