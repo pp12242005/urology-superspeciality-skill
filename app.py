@@ -22,13 +22,23 @@ from google.genai import types
 
 REPO_ROOT = Path(__file__).resolve().parent
 SKILL_PATH = REPO_ROOT / "SKILL.md"
+PRIMARY_MODEL = "gemini-4-hydrogen"
 FALLBACK_MODELS: list[str] = [
-    "gemini-4-hydrogen",
+    PRIMARY_MODEL,
     "gemini-3.8-flash",
     "gemini-3.6-flash",
     "gemini-3.5-flash-lite",
 ]
 AUTO_MODEL_LABEL = "Auto (recommended)"
+THINKING_DEPTH_OPTIONS: dict[str, str] = {
+    "Standard (high)": "high",
+    "Deep Case Analysis (xhigh)": "xhigh",
+}
+DEFAULT_DEPTH_LABEL = "Deep Case Analysis (xhigh)"
+BACKUP_MODEL_WARNING = (
+    "Primary reasoning model was busy; generated with backup model — "
+    "double-check treatment selection or retry when available."
+)
 RETRY_BACKOFF_SECONDS = 2.0
 
 SAMPLE_PROMPTS: list[tuple[str, str]] = [
@@ -201,18 +211,54 @@ def build_contents(messages: list[dict[str, str]]) -> list[types.Content]:
     return contents
 
 
+def resolve_thinking_level(level: str):
+    """Use native types.ThinkingLevel enum when available to avoid Pydantic warnings."""
+    normalized = (level or "high").strip().upper()
+    thinking_enum = getattr(types, "ThinkingLevel", None)
+    if thinking_enum is not None and hasattr(thinking_enum, normalized):
+        return getattr(thinking_enum, normalized)
+    return normalized
+
+
+def build_generate_config(
+    model_name: str,
+    system_instruction: str,
+    thinking_level: str,
+) -> types.GenerateContentConfig:
+    """Build GenerateContentConfig safely per model.
+
+    For gemini-4-hydrogen, passes only `system_instruction` and
+    `thinking_config=ThinkingConfig(thinking_level=...)` — never `temperature`,
+    `top_p`, `top_k`, or deprecated `thinking_budget`.
+    Backup models omit `thinking_config` so `xhigh` never triggers HTTP 400.
+    """
+    if model_name == PRIMARY_MODEL:
+        return types.GenerateContentConfig(
+            system_instruction=system_instruction,
+            thinking_config=types.ThinkingConfig(
+                thinking_level=resolve_thinking_level(thinking_level)
+            ),
+        )
+    return types.GenerateContentConfig(
+        system_instruction=system_instruction,
+    )
+
+
 def open_verified_stream(
     client: genai.Client,
     model_name: str,
     system_instruction: str,
     messages: list[dict[str, str]],
+    thinking_level: str = "xhigh",
 ) -> Iterator[str]:
     """Open a streaming request and verify the first non-empty chunk before returning."""
     raw_stream = client.models.generate_content_stream(
         model=model_name,
         contents=build_contents(messages),
-        config=types.GenerateContentConfig(
+        config=build_generate_config(
+            model_name=model_name,
             system_instruction=system_instruction,
+            thinking_level=thinking_level,
         ),
     )
     iterator = iter(raw_stream)
@@ -241,6 +287,7 @@ def acquire_response_stream(
     system_instruction: str,
     messages: list[dict[str, str]],
     model_chain: list[str],
+    thinking_level: str = "xhigh",
     backoff_seconds: float = RETRY_BACKOFF_SECONDS,
 ) -> tuple[str, Iterator[str], list[tuple[str, str, str]]]:
     """Try each model in order; retry once on transient 503/server errors."""
@@ -254,6 +301,7 @@ def acquire_response_stream(
                     model_name=model_name,
                     system_instruction=system_instruction,
                     messages=messages,
+                    thinking_level=thinking_level,
                 )
                 return model_name, stream, failures
             except Exception as exc:
@@ -379,7 +427,21 @@ def main() -> None:
         )
         model_chain = build_model_chain(selected_model_option)
 
+        selected_depth_label = st.radio(
+            "Analysis Depth",
+            options=list(THINKING_DEPTH_OPTIONS.keys()),
+            index=list(THINKING_DEPTH_OPTIONS.keys()).index(DEFAULT_DEPTH_LABEL),
+            help=(
+                "Controls thinking_level for gemini-4-hydrogen. "
+                "Deep Case Analysis (xhigh) improves multi-step treatment planning "
+                "and case-fit checks (longer wait than high)."
+            ),
+        )
+        selected_thinking_level = THINKING_DEPTH_OPTIONS[selected_depth_label]
+
         st.caption(f"**Primary:** `{model_chain[0]}`")
+        if model_chain[0] == PRIMARY_MODEL:
+            st.caption(f"**Thinking Level:** `{selected_thinking_level}`")
         st.caption(f"**Knowledge Base:** `SKILL.md` ({len(system_instruction):,} chars)")
         st.caption(f"**SKILL.md Updated:** {skill_updated}")
         st.caption(
@@ -412,12 +474,17 @@ def main() -> None:
                 st.session_state.pending_prompt = prompt_text
                 st.rerun()
 
-    # Render existing conversation history with subtle responding-model captions.
+    # Render existing conversation history with backup warnings and model captions.
     for msg in st.session_state.messages:
         with st.chat_message(msg["role"]):
             st.markdown(msg["content"])
             if msg["role"] == "assistant" and msg.get("model"):
-                st.caption(f"Model: {msg['model']}")
+                used = msg["model"]
+                if used != PRIMARY_MODEL:
+                    st.warning(BACKUP_MODEL_WARNING)
+                depth = msg.get("thinking_level")
+                caption = f"Model: {used} ({depth})" if used == PRIMARY_MODEL and depth else f"Model: {used}"
+                st.caption(caption)
 
     # Determine next prompt (either from a clicked sample button or chat input).
     typed_prompt = st.chat_input(
@@ -436,12 +503,18 @@ def main() -> None:
 
             with st.chat_message("assistant"):
                 try:
-                    with st.spinner("Consulting verified urology guidelines..."):
+                    spinner_text = (
+                        "Running deep case analysis..."
+                        if selected_thinking_level == "xhigh" and model_chain[0] == PRIMARY_MODEL
+                        else "Consulting verified urology guidelines..."
+                    )
+                    with st.spinner(spinner_text):
                         used_model, stream, _ = acquire_response_stream(
                             client=client,
                             system_instruction=system_instruction,
                             messages=st.session_state.messages,
                             model_chain=model_chain,
+                            thinking_level=selected_thinking_level,
                         )
                 except APIAuthError as exc:
                     st.error(format_auth_error(exc))
@@ -467,12 +540,21 @@ def main() -> None:
 
                 reply_text = str(full_reply or "").strip()
                 if reply_text:
-                    st.caption(f"Model: {used_model}")
+                    if used_model != PRIMARY_MODEL:
+                        st.warning(BACKUP_MODEL_WARNING)
+                    saved_depth = selected_thinking_level if used_model == PRIMARY_MODEL else None
+                    caption = (
+                        f"Model: {used_model} ({saved_depth})"
+                        if saved_depth
+                        else f"Model: {used_model}"
+                    )
+                    st.caption(caption)
                     st.session_state.messages.append(
                         {
                             "role": "assistant",
                             "content": reply_text,
                             "model": used_model,
+                            "thinking_level": saved_depth,
                         }
                     )
                 else:
