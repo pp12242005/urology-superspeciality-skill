@@ -4,7 +4,7 @@
 - **Source URL:** https://uroweb.org/guidelines/management-of-non-neurogenic-male-luts
 - **Page Title:** Introduction - EAU Guidelines on the Management of Non-neurogenic Male LUTS - Uroweb
 - **HTTP Status:** 200
-- **Retrieved (UTC):** 2026-12-23 08:54 UTC
+- **Retrieved (UTC):** 2027-01-01 11:33 UTC
 
 ---
 

@@ -1,7 +1,7 @@
 # AUA Guideline (2026): Surgical Management of Kidney and Ureteral Stones — PubMed Summaries
 
 - **Topic:** Kidney & Ureteral Stones (AUA 2026)
-- **Retrieved (UTC):** 2026-12-23 08:54 UTC
+- **Retrieved (UTC):** 2027-01-01 11:33 UTC
 - **Source API:** NCBI Entrez E-utilities (`efetch` XML)
 
 ## Surgical Management of Kidney and Ureteral Stones: AUA Guideline (2026) Part I: Evaluation and Treatment of Patients With Kidney and/or Ureteral Stones.

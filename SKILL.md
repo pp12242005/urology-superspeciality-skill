@@ -58,7 +58,7 @@ Factors to evaluate:
 
 ## Evidence Consolidation & Source Coverage Audit
 
-- **Generated (UTC):** 2026-12-24 08:33 UTC by `scripts/consolidate_weights.py`
+- **Generated (UTC):** 2027-01-01 11:33 UTC by `scripts/consolidate_weights.py`
 - **Independent Sources Analyzed:** **19** total (**0** YouTube transcript JSON files in `data/youtube_transcripts/`; **19** guideline/trial/innovation Markdown files in `data/guidelines_and_blogs/`)
 - **Weighted Clinical Entries (25 total):** **19** `[HIGH WEIGHT - Consensus]`, **0** `[MEDIUM WEIGHT]`, **5** `[EMERGING / 6-MONTH HORIZON]`, **1** `[SINGLE SOURCE - Verify]`
 - **Weighting Rules:**
